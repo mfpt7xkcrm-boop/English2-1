@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>英単語クイズ</title>
+
+<style>
+
+*{
+box-sizing:border-box;
+font-family:"Yu Gothic",sans-serif;
+}
+
+body{
+margin:0;
+background:#0f172a;
+color:white;
+padding-top:70px;
+}
+
+.header{
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:60px;
+background:#020617;
+display:flex;
+justify-content:center;
+align-items:center;
+font-size:28px;
+font-weight:bold;
+color:#38bdf8;
+z-index:999;
+}
+
+.wrap{
+max-width:900px;
+margin:auto;
+padding:20px;
+}
+
+.card{
+background:#1e293b;
+padding:30px;
+border-radius:20px;
+}
+
+button{
+width:100%;
+padding:15px;
+margin:10px 0;
+border:none;
+border-radius:12px;
+font-size:18px;
+cursor:pointer;
+background:#38bdf8;
+color:white;
+}
+
+.choice{
+background:#334155;
+}
+
+.hidden{
+display:none;
+}
+
+.question{
+font-size:32px;
+margin:30px 0;
+text-align:center;
+}
+
+input{
+width:100%;
+padding:15px;
+border:none;
+border-radius:12px;
+font-size:18px;
+}
+
+.feedback{
+font-size:24px;
+text-align:center;
+margin-top:20px;
+}
+
+.correct{
+color:#4ade80;
+}
+
+.wrong{
+color:#fb7185;
+}
+
+.miss{
+margin-top:15px;
+padding:15px;
+background:#334155;
+border-radius:12px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="header">
+Hirokakapresents
+</div>
+
+<div class="wrap">
+
+<div class="card">
+
+<div id="start">
+
+<h1>論理・表現 英単語クイズ</h1>
+
+<button onclick="chooseSection('s1')">
+🌿 セクション1
+</button>
+
+<button onclick="chooseSection('s2')">
+🔍 セクション2
+</button>
+
+<button onclick="chooseSection('s3')">
+🚀 セクション3
+</button>
+
+<div id="mode" class="hidden">
+
+<h2>出題形式</h2>
+
+<button onclick="startQuiz('write')">
+記述
+</button>
+
+<button onclick="startQuiz('choice')">
+4択
+</button>
+
+</div>
+
+</div>
+
+<div id="quiz" class="hidden">
+
+<div id="count"></div>
+
+<div class="question" id="question"></div>
+
+<div id="writeBox">
+
+<input id="answer">
+
+<button onclick="submitAnswer()">
+回答
+</button>
+
+</div>
+
+<div id="choices"></div>
+
+<div id="feedback"
+class="feedback"></div>
+
+<button
+id="next"
+class="hidden"
+onclick="nextQuestion()">
+
+次へ
+
+</button>
+
+</div>
+
+<div
+id="result"
+class="hidden">
+
+<h1 id="scoreText"></h1>
+
+<div id="mistakeList"></div>
+
+<button onclick="location.reload()">
+もう一回
+</button>
+
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+const DATA={
+
+s1:[
+["explore","探検する、調べる"],
+["tropical","熱帯の"],
+["rainforests","熱帯雨林"],
+["over","より多くの"]
+],
+
+s2:[
+["moving","動いている、移動する"],
+["disease","病気"],
+["over time","時間とともに"],
+["came to","〜するようになった"],
+["personality","性格、人格"],
+["so ... that ~","とても…なので〜"],
+["appreciate","感謝する"]
+],
+
+s3:[
+["float","浮く、漂う"],
+["satellites","衛星"],
+["spacecraft","宇宙船"],
+["solution","解決策"],
+["ensure","確実にする"],
+["exploration","探査"]
+]
+
+};
+
+let questions=[];
+let mode="";
+let index=0;
+let score=0;
+let wrong=[];
+
+function shuffle(arr){
+
+for(
+let i=arr.length-1;
+i>0;
+i--
+){
+
+const j=
+Math.floor(
+Math.random()
+*
+(i+1)
+);
+
+[arr[i],arr[j]]
+=
+[arr[j],arr[i]];
+
+}
+
+}
+
+function chooseSection(s){
+
+questions=
+[...DATA[s]];
+
+shuffle(
+questions
+);
+
+document
+.getElementById(
+"mode"
+)
+.classList
+.remove(
+"hidden"
+);
+
+}
+
+function startQuiz(m){
+
+mode=m;
+
+document
+.getElementById(
+"start"
+)
+.classList
+.add(
+"hidden"
+);
+
+document
+.getElementById(
+"quiz"
+)
+.classList
+.remove(
+"hidden"
+);
+
+show();
+
+}
+
+function show(){
+
+document
+.getElementById(
+"count"
+)
+.innerHTML=
+`${index+1}/${questions.length}`;
+
+document
+.getElementById(
+"question"
+)
+.innerHTML=
+questions[index][0];
+
+document
+.getElementById(
+"feedback"
+)
+.innerHTML="";
+
+document
+.getElementById(
+"next"
+)
+.classList
+.add(
+"hidden"
+);
+
+document
+.getElementById(
+"answer"
+)
+.value="";
+
+if(
+mode==="write"
+){
+
+document
+.getElementById(
+"writeBox"
+)
+.style.display=
+"block";
+
+showChoices([]);
+
+}
+
+else{
+
+document
+.getElementById(
+"writeBox"
+)
+.style.display=
+"none";
+
+makeChoices();
+
+}
+
+}
+
+function makeChoices(){
+
+let list=
+[
+questions[index][1]
+];
+
+while(
+list.length<4
+){
+
+let r=
+questions[
+Math.floor(
+Math.random()
+*
+questions.length
+)
+][1];
+
+if(
+!list.includes(r)
+)
+
+list.push(r);
+
+}
+
+shuffle(list);
+
+let html="";
+
+list.forEach(v=>{
+
+html+=`
+
+<button
+class="choice"
+
+onclick=
+"judge('${v}')">
+
+${v}
+
+</button>
+
+`;
+
+});
+
+document
+.getElementById(
+"choices"
+)
+.innerHTML=
+html;
+
+}
+
+function submitAnswer(){
+
+judge(
+document
+.getElementById(
+"answer"
+)
+.value
+.trim()
+===
+
+questions[index][1]
+);
+
+}
+
+function judge(v){
+
+const ok=
+
+typeof v==="boolean"
+
+?
+
+v
+
+:
+
+v===questions[index][1];
+
+if(ok){
+
+score++;
+
+document
+.getElementById(
+"feedback"
+)
+.innerHTML=
+
+"<div class='correct'>○ 正解</div>";
+
+}
+
+else{
+
+wrong.push(
+questions[index]
+);
+
+document
+.getElementById(
+"feedback"
+)
+.innerHTML=
+
+`
+<div class="wrong">
+
+× 正解
+
+↓
+
+<br>
+
+${questions[index][1]}
+
+</div>
+`;
+
+}
+
+document
+.getElementById(
+"next"
+)
+.classList
+.remove(
+"hidden"
+);
+
+}
+
+function nextQuestion(){
+
+index++;
+
+if(
+index
+<
+questions.length
+){
+
+show();
+
+}
+
+else{
+
+finish();
+
+}
+
+}
+
+function finish(){
+
+document
+.getElementById(
+"quiz"
+)
+.classList
+.add(
+"hidden"
+);
+
+document
+.getElementById(
+"result"
+)
+.classList
+.remove(
+"hidden"
+);
+
+document
+.getElementById(
+"scoreText"
+)
+.innerHTML=
+
+`${score}
+/
+${questions.length}`;
+
+let html="";
+
+wrong.forEach(v=>{
+
+html+=`
+
+<div class="miss">
+
+${v[0]}
+
+↓
+
+<br>
+
+${v[1]}
+
+</div>
+
+`;
+
+});
+
+document
+.getElementById(
+"mistakeList"
+)
+.innerHTML=
+
+html||
+
+"全問正解！";
+
+}
+
+document
+.addEventListener(
+"keydown",
+
+e=>{
+
+if(
+e.key==="Enter"
+&&
+mode==="write"
+){
+
+submitAnswer();
+
+}
+
+}
+
+);
+
+</script>
+
+</body>
+</html>
